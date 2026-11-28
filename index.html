@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>石炭 工業分析・元素分析 発熱量計算機</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+<div class="max-w-4xl mx-auto px-4 py-6">
+  <h1 class="text-3xl font-bold text-orange-400 mb-1">🪨 石炭 発熱量・分類 計算機</h1>
+  <p class="text-gray-400 mb-6 text-sm">工業分析・元素分析から低位発熱量・理論燃焼空気量をDulong式で計算</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Input -->
+    <div>
+      <!-- Proximate Analysis -->
+      <div class="bg-gray-800 rounded-xl p-5 mb-5" role="region" aria-label="工業分析">
+        <h2 class="text-lg font-semibold text-orange-300 mb-1">工業分析 (Proximate Analysis)</h2>
+        <p class="text-xs text-gray-500 mb-4">ar（現状ベース）での値を入力してください</p>
+        <div class="space-y-3">
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="moisture">水分 M (%)</label>
+            <input id="moisture" type="number" value="10.0" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="ash">灰分 A (%)</label>
+            <input id="ash" type="number" value="12.0" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="volatile">揮発分 VM (%)</label>
+            <input id="volatile" type="number" value="28.0" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div class="bg-gray-700 rounded p-3 flex justify-between items-center">
+            <span class="text-sm text-gray-400">固定炭素 FC = 100 - M - A - VM</span>
+            <span id="fc-display" class="font-mono font-bold text-orange-300">50.0 %</span>
+          </div>
+          <div id="proximate-error" class="text-red-400 text-xs hidden" role="alert"></div>
+        </div>
+      </div>
+
+      <!-- Ultimate Analysis -->
+      <div class="bg-gray-800 rounded-xl p-5" role="region" aria-label="元素分析">
+        <h2 class="text-lg font-semibold text-yellow-300 mb-1">元素分析 (Ultimate Analysis)</h2>
+        <p class="text-xs text-gray-500 mb-4">ar（現状ベース）での値を入力してください</p>
+        <div class="space-y-3">
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="carbon">炭素 C (%)</label>
+            <input id="carbon" type="number" value="62.5" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="hydrogen">水素 H (%)</label>
+            <input id="hydrogen" type="number" value="4.5" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="nitrogen">窒素 N (%)</label>
+            <input id="nitrogen" type="number" value="1.2" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="sulfur">硫黄 S (%)</label>
+            <input id="sulfur" type="number" value="0.8" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div>
+            <label class="text-sm text-gray-400 block mb-1" for="oxygen">酸素 O (%)</label>
+            <input id="oxygen" type="number" value="9.0" min="0" max="100" step="0.1"
+              class="w-full bg-gray-700 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              oninput="validateAndCalc()">
+          </div>
+          <div class="bg-gray-700 rounded p-3 flex justify-between items-center">
+            <span class="text-sm text-gray-400">合計（C+H+N+S+O+M+A）</span>
+            <span id="ultimate-sum" class="font-mono font-bold text-yellow-300">100.0 %</span>
+          </div>
+          <div id="ultimate-error" class="text-red-400 text-xs hidden" role="alert"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div>
+      <div class="bg-gray-800 rounded-xl p-5 mb-5" role="region" aria-label="計算結果">
+        <h2 class="text-lg font-semibold text-orange-300 mb-4">計算結果</h2>
+        <div id="results-content">
+          <p class="text-gray-500 text-sm">入力値を確認してください...</p>
+        </div>
+      </div>
+
+      <!-- Coal Classification -->
+      <div class="bg-gray-800 rounded-xl p-5 mb-5" role="region" aria-label="石炭分類">
+        <h2 class="text-lg font-semibold text-orange-300 mb-4">石炭分類（ASTM準拠）</h2>
+        <div id="classification-content">
+          <p class="text-gray-500 text-sm">計算後に表示されます</p>
+        </div>
+      </div>
+
+      <!-- Formula Reference -->
+      <div class="bg-gray-800 rounded-xl p-5" role="region" aria-label="計算式参照">
+        <h2 class="text-sm font-semibold text-gray-400 mb-3 uppercase tracking-wide">使用計算式</h2>
+        <div class="text-xs text-gray-400 space-y-2">
+          <div class="bg-gray-700 rounded p-3 font-mono">
+            <div class="text-yellow-300 mb-1">Dulong式（高位発熱量）:</div>
+            <div>Hh = 33.8C + 125.4(H - O/8) + 10.5S [MJ/kg]</div>
+          </div>
+          <div class="bg-gray-700 rounded p-3 font-mono">
+            <div class="text-yellow-300 mb-1">低位発熱量:</div>
+            <div>Hl = Hh - 2.512(9H + M) [MJ/kg]</div>
+          </div>
+          <div class="bg-gray-700 rounded p-3 font-mono">
+            <div class="text-yellow-300 mb-1">理論燃焼空気量:</div>
+            <div>L₀ = 0.1148C + 0.3448H - 0.0431O + 0.0349S [Nm³/kg]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function fmt(n, digits=3) { return n.toFixed(digits); }
+
+function validateAndCalc() {
+  const M = parseFloat(document.getElementById('moisture').value) || 0;
+  const A = parseFloat(document.getElementById('ash').value) || 0;
+  const VM = parseFloat(document.getElementById('volatile').value) || 0;
+  const C = parseFloat(document.getElementById('carbon').value) || 0;
+  const H = parseFloat(document.getElementById('hydrogen').value) || 0;
+  const N = parseFloat(document.getElementById('nitrogen').value) || 0;
+  const S = parseFloat(document.getElementById('sulfur').value) || 0;
+  const O = parseFloat(document.getElementById('oxygen').value) || 0;
+
+  const FC = 100 - M - A - VM;
+  document.getElementById('fc-display').textContent = FC.toFixed(2) + ' %';
+
+  const proxErr = document.getElementById('proximate-error');
+  if (FC < 0) {
+    proxErr.textContent = '⚠ 水分+灰分+揮発分の合計が100%を超えています。固定炭素が負になります。';
+    proxErr.classList.remove('hidden');
+  } else {
+    proxErr.classList.add('hidden');
+  }
+
+  const ultimateSum = C + H + N + S + O + M + A;
+  const ultimateSumEl = document.getElementById('ultimate-sum');
+  ultimateSumEl.textContent = ultimateSum.toFixed(2) + ' %';
+  const ultimateErr = document.getElementById('ultimate-error');
+  if (Math.abs(ultimateSum - 100) > 1.5) {
+    ultimateErr.textContent = `⚠ 合計が ${ultimateSum.toFixed(2)}% です（100±1.5% の範囲を推奨）。`;
+    ultimateErr.classList.remove('hidden');
+    ultimateSumEl.classList.add('text-red-400');
+    ultimateSumEl.classList.remove('text-yellow-300');
+  } else {
+    ultimateErr.classList.add('hidden');
+    ultimateSumEl.classList.remove('text-red-400');
+    ultimateSumEl.classList.add('text-yellow-300');
+  }
+
+  if (C < 0 || H < 0 || O < 0) {
+    document.getElementById('results-content').innerHTML = '<p class="text-red-400 text-sm">入力値に負の値があります。</p>';
+    return;
+  }
+
+  // Dulong equation (HHV in MJ/kg)
+  const HHV = 0.338 * C + 1.254 * (H - O / 8) + 0.1047 * S;
+  // LHV (MJ/kg)
+  const LHV = HHV - 0.02512 * (9 * H / 100 * 1000 + M);
+  // Theoretical combustion air (Nm³/kg)
+  const L0 = 0.1148 * C / 100 * 100 + 0.3448 * H / 100 * 100 - 0.0431 * O / 100 * 100 + 0.0349 * S / 100 * 100;
+  // Approximate: L0 = (11.6C + 34.8(H-O/8) + 4.35S) / 1000 m³/kg → let's use correct formula
+  const L0_correct = (11.6 * C + 34.8 * (H - O / 8) + 4.35 * S) / 100; // Nm³/kg
+
+  // Ash-free dry basis for classification
+  const dafC = C / (100 - M - A) * 100;
+  const dafVM = VM / (100 - M - A) * 100;
+
+  document.getElementById('results-content').innerHTML = ` // xss-ok: resultRow() は内部でescapeHtml()を使用, 引数は数値フォーマット結果のみ
+    <div class="space-y-2 text-sm">
+      ${resultRow('高位発熱量 (HHV)', fmt(HHV) + ' MJ/kg', 'text-red-300')}
+      ${resultRow('低位発熱量 (LHV)', fmt(LHV) + ' MJ/kg', 'text-orange-300')}
+      ${resultRow('理論燃焼空気量 L₀', fmt(L0_correct) + ' Nm³/kg', 'text-yellow-300')}
+      <div class="border-t border-gray-700 pt-2 mt-2">
+        ${resultRow('固定炭素 FC', fmt(FC, 2) + ' %', 'text-gray-300')}
+        ${resultRow('可燃分 (ar)', fmt(100 - M - A, 2) + ' %', 'text-gray-300')}
+        ${resultRow('無水無灰ベース C (daf)', fmt(dafC, 2) + ' %', 'text-gray-300')}
+        ${resultRow('無水無灰ベース VM (daf)', fmt(dafVM, 2) + ' %', 'text-gray-300')}
+      </div>
+      ${HHV < 0 ? '<p class="text-red-400 text-xs mt-2">⚠ 高位発熱量が負です。入力値を確認してください。</p>' : ''}
+    </div>`;
+
+  // Coal classification
+  classify(dafC, dafVM, LHV);
+}
+
+function resultRow(label, value, color='text-cyan-300') {
+  return `<div class="flex justify-between border-b border-gray-700 py-1.5">
+    <span class="text-gray-400">${escapeHtml(label)}</span>
+    <span class="font-mono ${color}">${escapeHtml(String(value))}</span>
+  </div>`;
+}
+
+function classify(dafC, dafVM, LHV) {
+  // ASTM D388 simplified classification
+  let rank = '', description = '', color = '';
+  if (dafC >= 92) {
+    rank = '無煙炭 (Anthracite)'; color = 'text-gray-300'; description = 'VM < 8% daf。最高炭素化度。クリーンな燃焼。';
+  } else if (dafC >= 86) {
+    rank = '低揮発分瀝青炭 (Low-vol Bituminous)'; color = 'text-blue-300'; description = 'VM 8〜22% daf。高発熱量・炭化度高い。';
+  } else if (dafC >= 78) {
+    rank = '中揮発分瀝青炭 (Med-vol Bituminous)'; color = 'text-blue-400'; description = 'VM 22〜31% daf。製鉄・発電用途に広く使用。';
+  } else if (dafC >= 69) {
+    rank = '高揮発分A瀝青炭 (HvA Bituminous)'; color = 'text-indigo-300'; description = 'VM 31〜69% daf。蒸気用途に多用。';
+  } else if (dafC >= 60) {
+    rank = '亜瀝青炭 (Subbituminous)'; color = 'text-teal-300'; description = 'LHV 比較的低く水分多い。発電用。';
+  } else {
+    rank = 'リグナイト/褐炭 (Lignite)'; color = 'text-yellow-700'; description = '最低炭化度。水分・酸素含有量高い。';
+  }
+
+  document.getElementById('classification-content').innerHTML = ` // xss-ok: 静的定数(color), escapeHtml()使用済み(rank, description, dafC等)
+    <div class="bg-gray-700 rounded-xl p-4">
+      <div class="text-xl font-bold ${color} mb-2">${escapeHtml(rank)}</div>
+      <div class="text-sm text-gray-300">${escapeHtml(description)}</div>
+      <div class="mt-3 text-xs text-gray-400">
+        判定根拠: daf C = ${escapeHtml(dafC.toFixed(1))}%, daf VM = ${escapeHtml(dafVM.toFixed(1))}%, LHV = ${escapeHtml(LHV.toFixed(2))} MJ/kg
+      </div>
+    </div>
+    <div class="mt-3 grid grid-cols-4 gap-2 text-xs text-center">
+      ${['リグナイト<br/>C&lt;60%','亜瀝青炭<br/>60-69%','瀝青炭<br/>69-86%','無煙炭<br/>≥92%'].map((l,i) => {
+        const isActive = (i===0 && dafC<60)||(i===1 && dafC>=60&&dafC<69)||(i===2 && dafC>=69&&dafC<92)||(i===3 && dafC>=92);
+        return `<div class="rounded p-2 ${isActive ? 'bg-orange-600 text-white font-bold ring-2 ring-orange-300' : 'bg-gray-700 text-gray-400'}">${l}</div>`; // xss-ok: 静的定数(l はハードコードされた配列要素)
+      }).join('')}
+    </div>`;
+}
+
+validateAndCalc();
+</script>
+</body>
+</html>
